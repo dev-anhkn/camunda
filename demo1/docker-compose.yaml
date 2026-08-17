@@ -1,0 +1,175 @@
+networks:
+  camunda:
+    name: camunda
+
+volumes:
+  postgres-data:
+  zeebe-broker-0-data:
+  zeebe-broker-1-data:
+  zeebe-broker-2-data:
+
+configs:
+  cluster-config:
+    file: ./configuration/application-cluster.yaml
+
+x-broker-healthcheck: &broker-healthcheck
+  test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/9600 && echo -e \"GET /actuator/health/status HTTP/1.1\r\nHost: localhost\r\n\r\n\" >&3 && head -n 1 <&3'"]
+  interval: 5s
+  retries: 30
+  start_period: 30s
+
+x-broker-common: &broker-common
+  image: camunda/camunda:${CAMUNDA_VERSION}
+  entrypoint: ["/usr/local/camunda/bin/broker"]
+  mem_limit: 768m
+  restart: on-failure
+  networks:
+    - camunda
+  configs:
+    - source: cluster-config
+      target: /usr/local/camunda/config/application.yaml
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    &broker-env
+    CAMUNDA_CLUSTER_SIZE: "3"
+    CAMUNDA_CLUSTER_PARTITIONCOUNT: "3"
+    CAMUNDA_CLUSTER_REPLICATIONFACTOR: "3"
+    CAMUNDA_CLUSTER_INITIALCONTACTPOINTS: "zeebe-broker-0:26502,zeebe-broker-1:26502,zeebe-broker-2:26502"
+    # 3 partitions x 128MB, phù hợp với mem_limit 768m của container (demo/local, không phải sizing production)
+    CAMUNDA_DATA_PRIMARYSTORAGE_ROCKSDB_MEMORYLIMIT: "128MB"
+
+services:
+
+  # ===== POSTGRES (shared secondary storage for the whole cluster) =====
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres
+    environment:
+      - POSTGRES_DB=camunda
+      - POSTGRES_USER=camunda
+      - POSTGRES_PASSWORD=camunda
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - camunda
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U camunda -d camunda"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # ===== ZEEBE BROKER CLUSTER (3 nodes, engine + partitions only, no gateway/UI) =====
+  zeebe-broker-0:
+    <<: *broker-common
+    container_name: zeebe-broker-0
+    hostname: zeebe-broker-0
+    healthcheck: *broker-healthcheck
+    volumes:
+      - zeebe-broker-0-data:/usr/local/camunda/data
+    environment:
+      <<: *broker-env
+      CAMUNDA_CLUSTER_NODEID: "0"
+      CAMUNDA_CLUSTER_NETWORK_ADVERTISEDHOST: "zeebe-broker-0"
+
+  zeebe-broker-1:
+    <<: *broker-common
+    container_name: zeebe-broker-1
+    hostname: zeebe-broker-1
+    healthcheck: *broker-healthcheck
+    volumes:
+      - zeebe-broker-1-data:/usr/local/camunda/data
+    environment:
+      <<: *broker-env
+      CAMUNDA_CLUSTER_NODEID: "1"
+      CAMUNDA_CLUSTER_NETWORK_ADVERTISEDHOST: "zeebe-broker-1"
+
+  zeebe-broker-2:
+    <<: *broker-common
+    container_name: zeebe-broker-2
+    hostname: zeebe-broker-2
+    healthcheck: *broker-healthcheck
+    volumes:
+      - zeebe-broker-2-data:/usr/local/camunda/data
+    environment:
+      <<: *broker-env
+      CAMUNDA_CLUSTER_NODEID: "2"
+      CAMUNDA_CLUSTER_NETWORK_ADVERTISEDHOST: "zeebe-broker-2"
+
+  # ===== STANDALONE GATEWAY (gRPC + REST v2 API only, no partitions, no webapp UI) =====
+  gateway:
+    image: camunda/camunda:${CAMUNDA_VERSION}
+    container_name: gateway
+    hostname: gateway
+    entrypoint: ["/usr/local/camunda/bin/gateway"]
+    ports:
+      - "26500:26500"   # gRPC (Zeebe Client)
+      - "9600:9600"     # Monitoring
+      - "8080:8080"     # REST API v2
+    mem_limit: 768m
+    restart: on-failure
+    healthcheck: *broker-healthcheck
+    configs:
+      - source: cluster-config
+        target: /usr/local/camunda/config/application.yaml
+    networks:
+      - camunda
+    environment:
+      CAMUNDA_CLUSTER_GATEWAYID: "gateway-0"
+      CAMUNDA_CLUSTER_SIZE: "3"
+      CAMUNDA_CLUSTER_PARTITIONCOUNT: "3"
+      CAMUNDA_CLUSTER_NETWORK_ADVERTISEDHOST: "gateway"
+      CAMUNDA_CLUSTER_INITIALCONTACTPOINTS: "zeebe-broker-0:26502,zeebe-broker-1:26502,zeebe-broker-2:26502"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      zeebe-broker-0:
+        condition: service_healthy
+      zeebe-broker-1:
+        condition: service_healthy
+      zeebe-broker-2:
+        condition: service_healthy
+
+  # ===== OPERATE UI (queries Postgres, talks to the cluster via the gateway) =====
+  operate:
+    image: camunda/camunda:${CAMUNDA_VERSION}
+    container_name: operate
+    entrypoint: ["/usr/local/camunda/bin/operate"]
+    ports:
+      - "8081:8080"
+    mem_limit: 512m
+    restart: on-failure
+    configs:
+      - source: cluster-config
+        target: /usr/local/camunda/config/application.yaml
+    networks:
+      - camunda
+    environment:
+      CAMUNDA_OPERATE_ZEEBE_GATEWAYADDRESS: "gateway:26500"
+      CAMUNDA_OPERATE_ZEEBE_RESTADDRESS: "http://gateway:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  # ===== TASKLIST UI (queries Postgres, talks to the cluster via the gateway) =====
+  tasklist:
+    image: camunda/camunda:${CAMUNDA_VERSION}
+    container_name: tasklist
+    entrypoint: ["/usr/local/camunda/bin/tasklist"]
+    ports:
+      - "8082:8080"
+    mem_limit: 512m
+    restart: on-failure
+    configs:
+      - source: cluster-config
+        target: /usr/local/camunda/config/application.yaml
+    networks:
+      - camunda
+    environment:
+      CAMUNDA_TASKLIST_ZEEBE_GATEWAYADDRESS: "gateway:26500"
+      CAMUNDA_TASKLIST_ZEEBE_RESTADDRESS: "http://gateway:8080"
+    depends_on:
+      gateway:
+        condition: service_healthy

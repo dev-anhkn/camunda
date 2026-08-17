@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bài Tập BPMN – Quy Trình Xử Lý Đơn Hàng</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #F0F4F8; color: #212121; }
+
+  .page { max-width: 900px; margin: 32px auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.10); overflow: hidden; }
+
+  /* ── Cover ── */
+  .cover { background: linear-gradient(135deg, #1565C0 0%, #0D47A1 100%); padding: 40px 48px 36px; }
+  .cover h1 { color: #fff; font-size: 2.4rem; font-weight: 800; letter-spacing: 1px; }
+  .cover .sub { color: #BBDEFB; font-size: 1rem; margin-top: 6px; font-style: italic; }
+  .badge { display: inline-block; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; border-radius: 20px; padding: 3px 14px; font-size: 0.82rem; margin-top: 14px; }
+
+  /* ── Content ── */
+  .content { padding: 40px 48px; }
+
+  h2 { font-size: 1.25rem; font-weight: 700; color: #00838F; border-bottom: 2px solid #00838F; padding-bottom: 6px; margin: 36px 0 16px; }
+  h3 { font-size: 1rem; font-weight: 700; color: #424242; margin: 20px 0 10px; }
+  p, li { font-size: 0.95rem; line-height: 1.75; color: #333; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 5px; }
+
+  /* ── Meta table ── */
+  .meta-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .meta-table tr:nth-child(odd) td:first-child { background: #E3F2FD; }
+  .meta-table tr:nth-child(even) td:first-child { background: #BBDEFB; }
+  .meta-table td { padding: 9px 14px; border: 1px solid #BDBDBD; }
+  .meta-table td:first-child { font-weight: 700; width: 190px; color: #1565C0; }
+
+  /* ── Narrative box ── */
+  .narrative { background: #E3F2FD; border-left: 5px solid #1565C0; border-radius: 0 8px 8px 0; padding: 20px 24px; margin: 12px 0; }
+  .narrative .box-title { font-weight: 700; color: #1565C0; margin-bottom: 12px; font-size: 0.95rem; }
+  .narrative p { margin-bottom: 10px; }
+  .narrative p:last-child { margin-bottom: 0; }
+  .hi-green { color: #2E7D32; font-weight: 700; }
+  .hi-orange { color: #E65100; font-weight: 700; }
+  .hi-blue { color: #1565C0; font-weight: 700; }
+
+  /* ── Step table ── */
+  .step-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
+  .step-table thead tr { background: #1565C0; color: #fff; }
+  .step-table th { padding: 10px 12px; text-align: left; font-weight: 700; }
+  .step-table td { padding: 9px 12px; border: 1px solid #CFD8DC; vertical-align: top; }
+  .step-table tr:nth-child(even) td { background: #F5F5F5; }
+  .step-table tr:nth-child(odd) td { background: #FAFAFA; }
+  .step-table .num { font-weight: 800; color: #1565C0; }
+  .step-table .gw { font-weight: 800; color: #E65100; }
+  .step-table .ev { font-weight: 800; color: #2E7D32; }
+  .step-name { font-weight: 600; color: #1A237E; }
+
+  /* ── Lanes table ── */
+  .lanes { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .lanes td { padding: 10px 14px; border: 1px solid #B2EBF2; }
+  .lanes td:first-child { font-weight: 700; width: 90px; }
+  .lane1 { background: #E3F2FD; color: #0D47A1; }
+  .lane2 { background: #E0F7FA; color: #006064; }
+  .lane3 { background: #E8F5E9; color: #1B5E20; }
+
+  /* ── Checklist ── */
+  .checklist { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+  .checklist td { padding: 9px 14px; border: 1px solid #BDBDBD; }
+  .checklist tr:nth-child(odd) td { background: #F5F5F5; }
+  .checklist tr:nth-child(even) td { background: #FAFAFA; }
+  .checklist .check { font-size: 1.1rem; color: #1565C0; }
+  .checklist .note { color: #757575; font-size: 0.82rem; font-style: italic; }
+
+  /* ── Info boxes ── */
+  .box-tip  { background: #E8F5E9; border-left: 5px solid #2E7D32; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 12px 0; }
+  .box-warn { background: #FFF3E0; border-left: 5px solid #E65100; border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 12px 0; }
+  .box-tip .box-title  { color: #2E7D32; font-weight: 700; margin-bottom: 8px; }
+  .box-warn .box-title { color: #E65100; font-weight: 700; margin-bottom: 8px; }
+  .box-tip li, .box-warn li { margin-bottom: 6px; }
+
+  /* ── BPMN elements table ── */
+  .elem-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .elem-table td { padding: 9px 14px; border: 1px solid #BDBDBD; }
+  .elem-table tr:nth-child(odd) td { background: #F5F5F5; }
+  .elem-table tr:nth-child(even) td { background: #FAFAFA; }
+  .elem-table td:first-child { font-weight: 700; color: #1565C0; width: 220px; }
+
+  /* ── Footer ── */
+  .footer { border-top: 1px solid #E0E0E0; padding: 16px 48px; color: #9E9E9E; font-size: 0.8rem; text-align: center; font-style: italic; }
+
+  @media print {
+    body { background: #fff; }
+    .page { box-shadow: none; margin: 0; border-radius: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- COVER -->
+  <div class="cover">
+    <h1>📋 BÀI TẬP BPMN</h1>
+    <div class="sub">Chủ đề: Xử lý đơn hàng (Order Process)</div>
+    <span class="badge">⭐ Mức độ: Cơ bản &nbsp;·&nbsp; BPMN 2.0</span>
+  </div>
+
+  <div class="content">
+
+    <!-- 1. TỔNG QUAN -->
+    <h2>1. Tổng quan bài tập</h2>
+    <table class="meta-table">
+      <tr><td>Tên bài tập</td><td>Quy trình xử lý đơn hàng bán lẻ</td></tr>
+      <tr><td>Mức độ</td><td>Cơ bản (Beginner)</td></tr>
+      <tr><td>Tiêu chuẩn</td><td>BPMN 2.0</td></tr>
+      <tr><td>Mục tiêu</td><td>Vẽ đúng pool, lane, task, gateway, start/end event</td></tr>
+      <tr><td>Thời gian ước tính</td><td>45 – 60 phút</td></tr>
+    </table>
+
+    <!-- 2. BỐI CẢNH -->
+    <h2>2. Bối cảnh</h2>
+    <p>Công ty <span class="hi-blue">ShopNow</span> là một cửa hàng bán lẻ trực tuyến. Khi khách hàng đặt hàng trên website, đơn hàng sẽ trải qua một quy trình xử lý nội bộ trước khi được giao đến tay khách. Bạn được giao nhiệm vụ <strong>mô hình hóa quy trình này bằng BPMN 2.0</strong> để nhóm kỹ thuật có thể hiểu và triển khai hệ thống.</p>
+
+    <!-- 3. PARTICIPANTS -->
+    <h2>3. Các bên tham gia (Participants)</h2>
+    <p style="margin-bottom:12px"><strong style="color:#1565C0">Pool duy nhất:</strong> ShopNow – Quy trình xử lý đơn hàng nội bộ</p>
+    <table class="lanes">
+      <tr><td class="lane1">Lane 1</td><td>Khách hàng (Customer)</td></tr>
+      <tr><td class="lane2">Lane 2</td><td>Nhân viên bán hàng (Sales)</td></tr>
+      <tr><td class="lane3">Lane 3</td><td>Kho hàng (Warehouse)</td></tr>
+    </table>
+    <p style="margin-top:10px; color:#757575; font-size:0.85rem; font-style:italic">⚠️ Đây là bài cơ bản — chỉ dùng 1 pool với 3 lanes, không cần message flow giữa các pool.</p>
+
+    <!-- 4. NARRATIVE -->
+    <h2>4. Mô tả quy trình (Process Narrative)</h2>
+    <p style="margin-bottom:12px">Đọc kỹ đoạn văn dưới đây. Đây là nguồn dữ liệu chính để bạn trích xuất các bước và vẽ BPMN:</p>
+    <div class="narrative">
+      <div class="box-title">📄 Narrative – Đọc và phân tích</div>
+      <p>Khách hàng truy cập website và <strong>đặt một đơn hàng</strong>. Hệ thống ghi nhận đơn và nhân viên bán hàng nhận được thông báo.</p>
+      <p>Nhân viên bán hàng <strong>kiểm tra thông tin đơn hàng</strong>. Nếu thông tin <span class="hi-orange">không hợp lệ</span> (sai địa chỉ, thiếu sản phẩm…), nhân viên <span class="hi-orange">liên hệ khách hàng để xác nhận lại</span>. Khách hàng có thể <span class="hi-orange">cung cấp thông tin bổ sung</span> hoặc <span class="hi-orange">hủy đơn hàng</span>.</p>
+      <p>Nếu thông tin <span class="hi-green">hợp lệ</span>, nhân viên bán hàng <strong>xác nhận đơn hàng</strong> và chuyển sang bộ phận kho.</p>
+      <p>Nhân viên kho <strong>kiểm tra tồn kho</strong>. Nếu sản phẩm <span class="hi-orange">không đủ hàng</span>, nhân viên kho <span class="hi-orange">thông báo cho nhân viên bán hàng</span>, sau đó nhân viên bán hàng <span class="hi-orange">liên hệ hủy đơn với khách</span>.</p>
+      <p>Nếu <span class="hi-green">đủ hàng</span>, nhân viên kho <strong>đóng gói và in phiếu giao hàng</strong>, rồi <strong>giao cho đơn vị vận chuyển</strong>. Nhân viên bán hàng <strong>gửi thông báo vận chuyển cho khách hàng</strong>. Quá trình kết thúc khi khách hàng <strong>xác nhận đã nhận hàng</strong>.</p>
+    </div>
+
+    <!-- 5. BẢNG BƯỚC -->
+    <h2>5. Phân tích bước – Bảng tham khảo</h2>
+    <p style="margin-bottom:12px; font-style:italic; color:#757575">Bảng này giúp bạn đối chiếu sau khi vẽ. Hãy thử tự phân tích từ narrative trước!</p>
+    <table class="step-table">
+      <thead>
+        <tr><th>#</th><th>Bước / Sự kiện</th><th>Ai thực hiện</th><th>Mô tả chi tiết</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="ev">ST</td><td class="step-name">Start Event</td><td>Khách hàng</td><td>Khách hàng đặt đơn hàng trên website</td></tr>
+        <tr><td class="num">1</td><td class="step-name">Nhận thông báo đơn hàng</td><td>Nhân viên Sales</td><td>Hệ thống gửi thông báo, sales nhận đơn</td></tr>
+        <tr><td class="num">2</td><td class="step-name">Kiểm tra thông tin đơn hàng</td><td>Nhân viên Sales</td><td>Xem xét địa chỉ, sản phẩm, số lượng</td></tr>
+        <tr><td class="gw">GW1</td><td class="step-name">Thông tin hợp lệ?</td><td>Gateway (XOR)</td><td>Phân nhánh: Hợp lệ → bước 3 &nbsp;|&nbsp; Không hợp lệ → bước 2a</td></tr>
+        <tr><td class="num">2a</td><td class="step-name">Liên hệ khách xác nhận lại</td><td>Nhân viên Sales</td><td>Gọi điện / email để hỏi thông tin</td></tr>
+        <tr><td class="num">2b</td><td class="step-name">Cung cấp thông tin bổ sung</td><td>Khách hàng</td><td>Phản hồi, sau đó quay lại kiểm tra (bước 2)</td></tr>
+        <tr><td class="num">2c</td><td class="step-name">Hủy đơn hàng</td><td>Khách hàng</td><td>Khách từ chối → End Event (hủy)</td></tr>
+        <tr><td class="num">3</td><td class="step-name">Xác nhận đơn hàng</td><td>Nhân viên Sales</td><td>Chốt đơn, chuyển sang kho</td></tr>
+        <tr><td class="num">4</td><td class="step-name">Kiểm tra tồn kho</td><td>Nhân viên Kho</td><td>Đối chiếu số lượng yêu cầu với thực tế</td></tr>
+        <tr><td class="gw">GW2</td><td class="step-name">Đủ hàng?</td><td>Gateway (XOR)</td><td>Phân nhánh: Đủ → bước 5 &nbsp;|&nbsp; Không đủ → bước 4a</td></tr>
+        <tr><td class="num">4a</td><td class="step-name">Thông báo hết hàng cho Sales</td><td>Nhân viên Kho</td><td>Gửi thông báo nội bộ</td></tr>
+        <tr><td class="num">4b</td><td class="step-name">Liên hệ hủy đơn với khách</td><td>Nhân viên Sales</td><td>Thông báo và xử lý hủy đơn</td></tr>
+        <tr><td class="num">5</td><td class="step-name">Đóng gói &amp; in phiếu giao</td><td>Nhân viên Kho</td><td>Chuẩn bị kiện hàng</td></tr>
+        <tr><td class="num">6</td><td class="step-name">Giao cho đơn vị vận chuyển</td><td>Nhân viên Kho</td><td>Bàn giao hàng cho shipper/bưu tá</td></tr>
+        <tr><td class="num">7</td><td class="step-name">Gửi thông báo vận chuyển</td><td>Nhân viên Sales</td><td>SMS / email tracking cho khách hàng</td></tr>
+        <tr><td class="num">8</td><td class="step-name">Xác nhận đã nhận hàng</td><td>Khách hàng</td><td>Xác nhận delivery trên hệ thống</td></tr>
+        <tr><td class="ev">EN</td><td class="step-name">End Event</td><td>—</td><td>Quy trình hoàn thành thành công</td></tr>
+      </tbody>
+    </table>
+
+    <!-- 6. YÊU CẦU -->
+    <h2>6. Yêu cầu bài tập</h2>
+    <h3>6.1 Nhiệm vụ chính</h3>
+    <ul>
+      <li>Vẽ BPMN 2.0 đầy đủ cho quy trình trên.</li>
+      <li>Sử dụng <strong>1 Pool với 3 Lanes</strong> theo đúng actor.</li>
+      <li>Các luồng phải chính xác: <strong>happy path</strong> và <strong>exception path</strong>.</li>
+      <li>Gắn nhãn (label) đầy đủ cho mọi phần tử.</li>
+    </ul>
+    <h3>6.2 Công cụ đề xuất</h3>
+    <ul>
+      <li><strong>Bizagi Modeler</strong> (miễn phí, desktop) — khuyến nghị cho người mới</li>
+      <li><strong>draw.io / diagrams.net</strong> (miễn phí, web)</li>
+      <li><strong>Camunda Modeler</strong> (miễn phí, desktop)</li>
+      <li>Lucidchart / Miro (có gói free)</li>
+    </ul>
+
+    <!-- 7. CHECKLIST -->
+    <h2>7. Checklist tự đánh giá</h2>
+    <p style="margin-bottom:12px; font-style:italic; color:#757575">Sau khi vẽ xong, dùng bảng này để tự kiểm tra:</p>
+    <table class="checklist">
+      <tr>
+        <td><span class="check">☐</span> Có đúng 1 Pool và 3 Lanes</td>
+        <td class="note">Khách hàng / Sales / Kho</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Start Event hình tròn viền mảnh</td>
+        <td class="note">Nằm ở lane Khách hàng</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Có ≥ 2 End Event (hoàn thành &amp; hủy)</td>
+        <td class="note">Hủy ở 2 nhánh khác nhau</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Task hình chữ nhật góc bo tròn</td>
+        <td class="note">Mỗi bước hành động là 1 Task</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Dùng Exclusive Gateway (XOR – dấu X)</td>
+        <td class="note">GW1 và GW2</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Nhãn Gateway có câu hỏi dạng Yes/No</td>
+        <td class="note">Ví dụ: "Thông tin hợp lệ?"</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Nhãn trên Sequence Flow ở gateway</td>
+        <td class="note">Ví dụ: "Có" / "Không"</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Không có đường nối chéo lane lộn xộn</td>
+        <td class="note">Flow đi theo trình tự logic</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Tất cả phần tử đều có nhãn</td>
+        <td class="note">Không có task, gateway nào trống nhãn</td>
+      </tr>
+      <tr>
+        <td><span class="check">☐</span> Happy path đọc từ trái sang phải</td>
+        <td class="note">Quy ước chuẩn BPMN</td>
+      </tr>
+    </table>
+
+    <!-- 8. GỢI Ý -->
+    <h2>8. Gợi ý &amp; Lưu ý khi vẽ</h2>
+    <div class="box-tip">
+      <div class="box-title">💡 Gợi ý cho người mới bắt đầu</div>
+      <ul>
+        <li>Đọc narrative 2–3 lần trước khi vẽ. Gạch chân các <strong>động từ</strong> — đó là Task.</li>
+        <li>Xác định các câu hỏi quyết định ("nếu… thì…") — đó là Gateway.</li>
+        <li>Vẽ <strong>happy path trước</strong> (đường thành công), sau đó thêm exception path.</li>
+        <li>Đặt Start Event ở lane của người khởi tạo quy trình (Khách hàng).</li>
+        <li>Mỗi gateway nên có label câu hỏi, và mỗi nhánh ra có label "Có"/"Không".</li>
+      </ul>
+    </div>
+    <div class="box-warn">
+      <div class="box-title">⚠️ Sai lầm phổ biến cần tránh</div>
+      <ul>
+        <li>Không nhầm lẫn Task và Event. Task = hành động chủ ý. Event = điều xảy ra.</li>
+        <li>Không để gateway chỉ có 1 nhánh ra — XOR phải có ≥ 2 nhánh.</li>
+        <li>Không vẽ Sequence Flow từ pool này sang pool khác — đó phải là Message Flow.</li>
+        <li>Không quên End Event — quy trình phải kết thúc tường minh.</li>
+      </ul>
+    </div>
+
+    <!-- 9. PHẦN TỬ BPMN -->
+    <h2>9. Phần tử BPMN cần sử dụng</h2>
+    <table class="elem-table">
+      <tr><td>Start Event</td><td>Hình tròn viền mỏng — sự kiện bắt đầu</td></tr>
+      <tr><td>End Event</td><td>Hình tròn viền đậm — sự kiện kết thúc</td></tr>
+      <tr><td>Task</td><td>Hình chữ nhật góc bo tròn — tác vụ cần thực hiện</td></tr>
+      <tr><td>Exclusive Gateway (XOR)</td><td>Hình thoi có dấu X — phân nhánh điều kiện</td></tr>
+      <tr><td>Sequence Flow</td><td>Mũi tên liền — luồng thực thi trong cùng Pool</td></tr>
+      <tr><td>Pool</td><td>Khung lớn bao toàn bộ quy trình</td></tr>
+      <tr><td>Lane</td><td>Vùng con trong Pool, phân theo actor/role</td></tr>
+    </table>
+
+  </div><!-- /content -->
+
+  <div class="footer">
+    Bài tập BPMN · Mức cơ bản · ShopNow Order Process &nbsp;|&nbsp; Luyện tập cá nhân – Không phán xét, chỉ tiến bộ 🚀
+  </div>
+
+</div><!-- /page -->
+</body>
+</html>
